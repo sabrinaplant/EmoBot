@@ -1,6 +1,5 @@
 import pandas as pd
 import os
-from sklearn.model_selection import train_test_split
 
 # load dataset
 print("Loading dataset")
@@ -27,14 +26,16 @@ print(f"Total rows: {len(df)}")
 print(f"\nRaw label distribution:")
 print(df['label'].value_counts())
 
-# map the 6 original emotion labels down to 2 sentiment classes
+# map the 6 original emotion labels down to 4 sentiment classes
+# joy and love are both clearly positive/happy
+# fear and surprise are both unsettling/scared reactions
 sentiment_map = {
-    'joy':      'positive',
-    'love':     'positive',
-    'surprise': 'positive',
-    'sadness':  'negative',
-    'anger':    'negative',
-    'fear':     'negative'
+    'joy':      'happy',
+    'love':     'happy',
+    'sadness':  'sad',
+    'anger':    'angry',
+    'fear':     'scared',
+    'surprise': 'scared'
 }
 
 df['sentiment'] = df['label'].map(sentiment_map)
@@ -50,8 +51,6 @@ df[['text', 'sentiment']].to_csv('data/processed/emotions_clean.csv', index=Fals
 print("\nSaved to data/processed/emotions_clean.csv")
 
 # load custom sentences and append to cleaned dataset
-# these are purpose-written child-friendly sentences to improve
-# model performance on varied phrasing not in the main dataset
 custom_path = 'data/custom/custom_sentences.csv'
 if os.path.exists(custom_path):
     custom_df = pd.read_csv(custom_path)

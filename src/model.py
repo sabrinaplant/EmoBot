@@ -3,7 +3,6 @@ import numpy as np
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
-import seaborn as sns
 import joblib
 import os
 import re
@@ -21,6 +20,8 @@ os.makedirs('models', exist_ok=True)
 # load cleaned dataset
 df = pd.read_csv('data/processed/emotions_clean.csv')
 print(f"Dataset loaded: {len(df)} rows")
+print(f"\nClass distribution:")
+print(df['sentiment'].value_counts())
 
 # basic text cleaning before vectorising
 def clean_text(text):
@@ -37,11 +38,12 @@ X_train, X_test, y_train, y_test = train_test_split(
     test_size=0.2, random_state=42, stratify=df['sentiment']
 )
 
-print(f"Training set: {len(X_train)} rows")
+print(f"\nTraining set: {len(X_train)} rows")
 print(f"Test set: {len(X_test)} rows")
 
 # TF-IDF vectorisation
-# converts raw text into numerical features the model can learn from
+# ngram_range=(1,2) considers word pairs as well as single words
+# min_df=2 ignores words that appear only once
 vectorizer = TfidfVectorizer(
     max_features=5000,
     stop_words='english',
@@ -51,7 +53,7 @@ vectorizer = TfidfVectorizer(
 X_train_tfidf = vectorizer.fit_transform(X_train)
 X_test_tfidf = vectorizer.transform(X_test)
 
-print(f"TF-IDF matrix shape: {X_train_tfidf.shape}")
+print(f"\nTF-IDF matrix shape: {X_train_tfidf.shape}")
 
 # train model 1: logistic regression
 print("\nTraining Logistic Regression")
@@ -71,15 +73,16 @@ rf_accuracy = accuracy_score(y_test, rf_preds)
 print(f"Random Forest Accuracy: {rf_accuracy:.4f}")
 print(classification_report(y_test, rf_preds))
 
-# confusion matrix for logistic regression
+# confusion matrix for both models
 print("\nGenerating confusion matrices...")
-fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+classes = ['happy', 'sad', 'angry', 'scared']
+fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
 for ax, preds, title in zip(axes,
                              [lr_preds, rf_preds],
                              ['Logistic Regression', 'Random Forest']):
-    cm = confusion_matrix(y_test, preds, labels=['positive', 'negative'])
-    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=['positive', 'negative'])
+    cm = confusion_matrix(y_test, preds, labels=classes)
+    disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=classes)
     disp.plot(ax=ax, colorbar=False, cmap='Blues')
     ax.set_title(title, fontsize=13, fontweight='bold')
 
@@ -97,9 +100,9 @@ plt.figure(figsize=(8, 5))
 bars = plt.bar(models, accuracies, color=['#2196F3', '#FF9800'], edgecolor='white')
 plt.title('Model Accuracy Comparison', fontsize=14, fontweight='bold')
 plt.ylabel('Accuracy')
-plt.ylim(0.8, 1.0)
+plt.ylim(0.5, 1.0)
 for bar, acc in zip(bars, accuracies):
-    plt.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.002,
+    plt.text(bar.get_x() + bar.get_width()/2, bar.get_height() + 0.005,
              f'{acc:.4f}', ha='center', fontsize=11)
 plt.tight_layout()
 plt.savefig('outputs/model_comparison.png', dpi=150)
@@ -121,14 +124,16 @@ print(f"Best model: {best_name} ({max(lr_accuracy, rf_accuracy):.4f} accuracy)")
 print("Saved: models/best_model.pkl")
 print("Saved: models/vectorizer.pkl")
 
-# quick test to see what the model is actually doing
+# quick test on sample sentences
 test_sentences = [
     "I am so happy today",
     "This is the best day of my life",
     "I feel really sad and alone",
     "Everything is going wrong",
+    "I am so angry and frustrated",
+    "That really scared me",
     "I love spending time with my friends",
-    "I am angry and frustrated",
+    "I am furious about what happened",
 ]
 
 print("\nQuick model test:")

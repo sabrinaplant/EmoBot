@@ -1,31 +1,31 @@
 text,sentiment
-This is the best day of my life,positive
-I love spending time with my friends,positive
-What a wonderful surprise,positive
-Today was absolutely amazing,positive
-I am so proud of what I achieved,positive
-This made me smile so much,positive
-I feel so lucky to have people who care about me,positive
-Everything worked out perfectly,positive
-I can not believe how well that went,positive
-That was the most fun I have had in ages,positive
-I am so excited about what is coming next,positive
-Best news I have heard all week,positive
-I feel really grateful today,positive
-This is exactly what I needed,positive
-I had such a good time,positive
-I feel completely alone,negative
-Nothing ever goes right for me,negative
-I am so tired of everything,negative
-This is the worst day I have had in a long time,negative
-I feel like nobody understands me,negative
-Everything feels hopeless right now,negative
-I am so disappointed in how this turned out,negative
-I do not want to do anything today,negative
-I feel really let down,negative
-This made me feel terrible,negative
-I am so frustrated I could scream,negative
-Nothing is working and I do not know what to do,negative
-I feel empty inside,negative
-I am exhausted and fed up,negative
-Today was a complete disaster,negative
+This is the best day of my life,happy
+I love spending time with my friends,happy
+What a wonderful surprise,happy
+Today was absolutely amazing,happy
+I am so proud of what I achieved,happy
+This made me smile so much,happy
+I feel so lucky to have people who care about me,happy
+Everything worked out perfectly,happy
+I had such a good time,happy
+Best news I have heard all week,happy
+I feel completely alone,sad
+Nothing ever goes right for me,sad
+I am so tired of everything,sad
+This is the worst day I have had in a long time,sad
+I feel like nobody understands me,sad
+Everything feels hopeless right now,sad
+I am so disappointed in how this turned out,sad
+I feel really let down,sad
+I am so frustrated I could scream,angry
+Nothing is working and I do not know what to do,angry
+I am furious about what happened,angry
+This makes my blood boil,angry
+I cannot believe they did that to me,angry
+I am absolutely livid,angry
+I do not know what is going to happen next,scared
+That really frightened me,scared
+I am terrified of what comes next,scared
+Everything feels uncertain and scary,scared
+I have a really bad feeling about this,scared
+I am nervous and on edge,scared
