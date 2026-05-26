@@ -75,7 +75,7 @@ print(classification_report(y_test, rf_preds))
 
 # confusion matrix for both models
 print("\nGenerating confusion matrices...")
-classes = ['happy', 'sad', 'angry', 'scared']
+classes = ['happy', 'sad', 'angry', 'fearful']
 fig, axes = plt.subplots(1, 2, figsize=(14, 6))
 
 for ax, preds, title in zip(axes,

@@ -28,14 +28,14 @@ print(df['label'].value_counts())
 
 # map the 6 original emotion labels down to 4 sentiment classes
 # joy and love are both clearly positive/happy
-# fear and surprise are both unsettling/scared reactions
+# fear and surprise are both unsettling/fearful reactions
 sentiment_map = {
     'joy':      'happy',
     'love':     'happy',
     'sadness':  'sad',
     'anger':    'angry',
-    'fear':     'scared',
-    'surprise': 'scared'
+    'fear':     'fearful',
+    'surprise': 'fearful'
 }
 
 df['sentiment'] = df['label'].map(sentiment_map)
