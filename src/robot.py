@@ -1,167 +1,195 @@
 import time
+import sys
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 from pydobot import Dobot
 
-# Dobot connection settings
+# connection settings
 PORT = 'COM3'
 
-# drawing heights
-Z_DRAW = -79.4
-Z_TRAVEL = -74.1
-R = -0.5
+# calibrated drawing heights - update these each session using calibrate.py
+HOME_X = 292.0
+HOME_Y = 0.0
+Z_DRAW = -54.9
+Z_TRAVEL = -46.5
+R = 0.0
 
-# home position (centre of paper)
-HOME_X = 136.0
-HOME_Y = 174.2
+# letter size and spacing between letter and star
+SCALE = 1.0
+LETTER_SPACING = 17
 
 def connect():
-    import serial
+    # connect to dobot and wait for it to settle before sending commands
     device = Dobot(port=PORT, verbose=False)
-    time.sleep(2)
+    time.sleep(4)
     device.speed(50, 50)
     print("Dobot connected on COM3")
     return device
 
-def pen_down(device):
-    device.move_to(device._get_pose()[0], device._get_pose()[1], Z_DRAW, R, wait=True)
-
-def pen_up(device):
-    device.move_to(device._get_pose()[0], device._get_pose()[1], Z_TRAVEL, R, wait=True)
-
 def move_to(device, x, y, draw=False):
+    # move arm to position, pen down if drawing, pen up if travelling
     z = Z_DRAW if draw else Z_TRAVEL
     device.move_to(x, y, z, R, wait=True)
+    time.sleep(0.2)
 
 def go_home(device):
+    # return arm to home position after drawing
     move_to(device, HOME_X, HOME_Y, draw=False)
 
-def draw_happy(device):
-    print("Drawing happy face...")
-    go_home(device)
+def draw_lines(device, lines, offset_x=0, offset_y=0):
+    # draw a series of line segments
+    # hx and hy are swapped to correct for dobot coordinate orientation
+    for (hx1, hy1), (hx2, hy2) in lines:
+        x1 = HOME_X + offset_x + (hy1 * SCALE)
+        y1 = HOME_Y + offset_y + (hx1 * SCALE)
+        x2 = HOME_X + offset_x + (hy2 * SCALE)
+        y2 = HOME_Y + offset_y + (hx2 * SCALE)
+        move_to(device, x1, y1, draw=False)
+        move_to(device, x1, y1, draw=True)
+        move_to(device, x2, y2, draw=True)
+    move_to(device, HOME_X + offset_x, HOME_Y + offset_y, draw=False)
 
-    # circle outline (8 points approximation)
-    points = [
-        (136.0, 194.2),
-        (146.0, 191.0),
-        (152.0, 184.2),
-        (152.0, 174.2),
-        (146.0, 164.2),
-        (136.0, 161.0),
-        (126.0, 164.2),
-        (120.0, 174.2),
-        (120.0, 184.2),
-        (126.0, 191.0),
-        (136.0, 194.2),
+def draw_H(device, offset_x=0, offset_y=0):
+    # H = happy
+    # 3 strokes: left vertical, right vertical, crossbar
+    lines = [
+        ((4, -12), (4, 9)),
+        ((18, -12), (18, 9)),
+        ((4, -2), (18, -2)),
     ]
-    move_to(device, points[0][0], points[0][1], draw=False)
-    for x, y in points[1:]:
-        move_to(device, x, y, draw=True)
+    draw_lines(device, lines, offset_x, offset_y)
+    print("Drew H")
 
-    # left eye
-    pen_up(device)
-    move_to(device, 130.0, 180.0, draw=False)
-    move_to(device, 130.0, 180.0, draw=True)
-    move_to(device, 130.5, 180.0, draw=True)
-
-    # right eye
-    pen_up(device)
-    move_to(device, 142.0, 180.0, draw=False)
-    move_to(device, 142.0, 180.0, draw=True)
-    move_to(device, 142.5, 180.0, draw=True)
-
-    # smile
-    pen_up(device)
-    move_to(device, 129.0, 171.0, draw=False)
-    move_to(device, 129.0, 171.0, draw=True)
-    move_to(device, 133.0, 168.0, draw=True)
-    move_to(device, 136.0, 167.0, draw=True)
-    move_to(device, 139.0, 168.0, draw=True)
-    move_to(device, 143.0, 171.0, draw=True)
-
-    pen_up(device)
-    go_home(device)
-    print("Happy face done")
-
-def draw_sad(device):
-    print("Drawing sad face...")
-    go_home(device)
-
-    # circle outline
-    points = [
-        (136.0, 194.2),
-        (146.0, 191.0),
-        (152.0, 184.2),
-        (152.0, 174.2),
-        (146.0, 164.2),
-        (136.0, 161.0),
-        (126.0, 164.2),
-        (120.0, 174.2),
-        (120.0, 184.2),
-        (126.0, 191.0),
-        (136.0, 194.2),
+def draw_S(device, offset_x=0, offset_y=0):
+    # S = sad
+    # drawn as one continuous stroke to avoid pen lifting between segments
+    scale = SCALE
+    lines = [
+        ((17, -9), (15, -11)),
+        ((15, -11), (12, -12)),
+        ((12, -12), (8, -12)),
+        ((8, -12), (5, -11)),
+        ((5, -11), (3, -9)),
+        ((3, -9), (3, -7)),
+        ((3, -7), (4, -5)),
+        ((4, -5), (5, -4)),
+        ((5, -4), (7, -3)),
+        ((7, -3), (13, -1)),
+        ((13, -1), (15, 0)),
+        ((15, 0), (16, 1)),
+        ((16, 1), (17, 3)),
+        ((17, 3), (17, 6)),
+        ((17, 6), (15, 8)),
+        ((15, 8), (12, 9)),
+        ((12, 9), (8, 9)),
+        ((8, 9), (5, 8)),
+        ((5, 8), (3, 6)),
     ]
-    move_to(device, points[0][0], points[0][1], draw=False)
-    for x, y in points[1:]:
-        move_to(device, x, y, draw=True)
+    last_x, last_y = None, None
+    for (hx1, hy1), (hx2, hy2) in lines:
+        x1 = HOME_X + offset_x + (hy1 * scale)
+        y1 = HOME_Y + offset_y + (hx1 * scale)
+        x2 = HOME_X + offset_x + (hy2 * scale)
+        y2 = HOME_Y + offset_y + (hx2 * scale)
+        # only lift pen if next segment doesnt connect to current endpoint
+        if last_x is None or abs(x1 - last_x) > 0.5 or abs(y1 - last_y) > 0.5:
+            move_to(device, x1, y1, draw=False)
+        move_to(device, x1, y1, draw=True)
+        move_to(device, x2, y2, draw=True)
+        last_x, last_y = x2, y2
+    move_to(device, HOME_X + offset_x, HOME_Y + offset_y, draw=False)
+    print("Drew S")
 
-    # left eye
-    pen_up(device)
-    move_to(device, 130.0, 180.0, draw=False)
-    move_to(device, 130.0, 180.0, draw=True)
-    move_to(device, 130.5, 180.0, draw=True)
-
-    # right eye
-    pen_up(device)
-    move_to(device, 142.0, 180.0, draw=False)
-    move_to(device, 142.0, 180.0, draw=True)
-    move_to(device, 142.5, 180.0, draw=True)
-
-    # frown
-    pen_up(device)
-    move_to(device, 129.0, 168.0, draw=False)
-    move_to(device, 129.0, 168.0, draw=True)
-    move_to(device, 133.0, 171.0, draw=True)
-    move_to(device, 136.0, 172.0, draw=True)
-    move_to(device, 139.0, 171.0, draw=True)
-    move_to(device, 143.0, 168.0, draw=True)
-
-    pen_up(device)
-    go_home(device)
-    print("Sad face done")
-
-def draw_star(device):
-    print("Drawing star...")
-    # draw star to the right of the face
-    cx, cy = HOME_X + 25, HOME_Y
-
-    points = [
-        (cx, cy + 8),
-        (cx + 2, cy + 2),
-        (cx + 8, cy + 2),
-        (cx + 3, cy - 2),
-        (cx + 5, cy - 8),
-        (cx, cy - 4),
-        (cx - 5, cy - 8),
-        (cx - 3, cy - 2),
-        (cx - 8, cy + 2),
-        (cx - 2, cy + 2),
-        (cx, cy + 8),
+def draw_A(device, offset_x=0, offset_y=0):
+    # A = angry
+    # 3 strokes: left diagonal, right diagonal, crossbar
+    lines = [
+        ((9, -12), (1, 9)),
+        ((9, -12), (17, 9)),
+        ((4, 2), (14, 2)),
     ]
-    move_to(device, points[0][0], points[0][1], draw=False)
-    for x, y in points[1:]:
-        move_to(device, x, y, draw=True)
+    draw_lines(device, lines, offset_x, offset_y)
+    print("Drew A")
 
-    pen_up(device)
-    go_home(device)
-    print("Star done")
+def draw_F(device, offset_x=0, offset_y=0):
+    # F = fearful
+    # 3 strokes: vertical, top bar, middle bar
+    lines = [
+        ((4, -12), (4, 9)),
+        ((4, -12), (17, -12)),
+        ((4, -2), (12, -2)),
+    ]
+    draw_lines(device, lines, offset_x, offset_y)
+    print("Drew F")
+
+def draw_star(device, offset_x=0, offset_y=0):
+    # plus symbol drawn when child guesses correctly
+    lines = [
+        ((8, -5), (8, 5)),
+        ((0, 0), (16, 0)),
+    ]
+    draw_lines(device, lines, offset_x, offset_y)
+    print("Drew star")
+
+def do_happy_movement(device):
+    # fast bouncy up and down to express happiness
+    print("Doing happy movement...")
+    device.speed(80, 80)
+    for _ in range(2):
+        device.move_to(HOME_X, HOME_Y, Z_TRAVEL - 10, R, wait=True)
+        device.move_to(HOME_X, HOME_Y, Z_TRAVEL + 10, R, wait=True)
+    device.speed(50, 50)
+
+def do_sad_movement(device):
+    # slow drooping downward movement to express sadness
+    print("Doing sad movement...")
+    device.speed(20, 20)
+    device.move_to(HOME_X, HOME_Y, Z_TRAVEL - 5, R, wait=True)
+    device.move_to(HOME_X, HOME_Y, Z_TRAVEL - 15, R, wait=True)
+    device.speed(50, 50)
+
+def do_angry_movement(device):
+    # fast aggressive side to side shake to express anger
+    print("Doing angry movement...")
+    device.speed(90, 90)
+    for _ in range(2):
+        device.move_to(HOME_X - 15, HOME_Y, Z_TRAVEL, R, wait=True)
+        device.move_to(HOME_X + 15, HOME_Y, Z_TRAVEL, R, wait=True)
+    device.speed(50, 50)
+
+def do_fearful_movement(device):
+    # small trembling movements to express fear
+    print("Doing fearful movement...")
+    device.speed(30, 30)
+    for _ in range(2):
+        device.move_to(HOME_X + 3, HOME_Y + 3, Z_TRAVEL, R, wait=True)
+        device.move_to(HOME_X - 3, HOME_Y - 3, Z_TRAVEL, R, wait=True)
+        device.move_to(HOME_X + 3, HOME_Y - 3, Z_TRAVEL, R, wait=True)
+        device.move_to(HOME_X - 3, HOME_Y + 3, Z_TRAVEL, R, wait=True)
+    device.speed(50, 50)
 
 def execute_emotion(sentiment, correct_guess=False):
+    # main function called by game.py
+    # connects to robot, draws the letter, does the movement, draws star if correct
     device = connect()
     try:
-        if sentiment == "positive":
-            draw_happy(device)
-        elif sentiment == "negative":
-            draw_sad(device)
+        time.sleep(2)
+        if sentiment == 'happy':
+            draw_H(device)
+            do_happy_movement(device)
+        elif sentiment == 'sad':
+            draw_S(device)
+            do_sad_movement(device)
+        elif sentiment == 'angry':
+            draw_A(device)
+            do_angry_movement(device)
+        elif sentiment == 'fearful':
+            draw_F(device)
+            do_fearful_movement(device)
         if correct_guess:
-            draw_star(device)
+            time.sleep(3)
+            draw_star(device, offset_x=LETTER_SPACING)
+        go_home(device)
     finally:
         device.close()
