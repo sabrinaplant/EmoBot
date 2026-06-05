@@ -9,10 +9,10 @@ from pydobot import Dobot
 PORT = 'COM3'
 
 # calibrated drawing heights - update these each session using calibrate.py
-HOME_X = 269.3
+HOME_X = 272.5
 HOME_Y = 0.0
-Z_DRAW = -51.1
-Z_TRAVEL = -41.8
+Z_DRAW = -62.3
+Z_TRAVEL = -52.0
 R = 0.0
 
 # letter size and spacing between letter and star

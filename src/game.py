@@ -13,12 +13,12 @@ model = joblib.load('models/best_model.pkl')
 vectorizer = joblib.load('models/vectorizer.pkl')
 
 # game sentences - one per emotion
-sentences = [
-    {"text": "I felt ecstatic when I got picked for the school play!", "emotion": "happy"},
-    {"text": "I felt devastated when I failed my test after studying so hard.", "emotion": "sad"},
-    {"text": "I felt furious when someone copied my work and took the credit.", "emotion": "angry"},
-    {"text": "I felt scared and shaky before my big performance.", "emotion": "fearful"},
-]
+sentences = {
+    "I felt ecstatic when I got picked for the school play!": "happy",
+    "I felt devastated when I failed my test after studying so hard.": "sad",
+    "I felt furious when someone copied my work and took the credit.": "angry",
+    "I felt scared and shaky before my big performance.": "fearful",
+}
 
 def clean_text(text):
     text = str(text).lower()
@@ -37,12 +37,12 @@ class EmoBotGame:
     def __init__(self, root):
         self.root = root
         self.root.title("EmoBot")
-        self.root.geometry("700x720")
+        self.root.geometry("700x680")
         self.root.configure(bg="#EEEDFE")
         self.root.resizable(False, False)
-        self.current = 0
-        self.score = 0
         self.answered = False
+        self.selected_sentence = tk.StringVar()
+        self.selected_sentence.set(list(sentences.keys())[0])
         self.build_ui()
         self.load_sentence()
 
@@ -56,15 +56,23 @@ class EmoBotGame:
                  font=("Helvetica", 13),
                  bg="#EEEDFE", fg="#888780").pack(pady=(0, 10))
 
-        # progress dots
-        self.progress_frame = tk.Frame(self.root, bg="#EEEDFE")
-        self.progress_frame.pack(pady=(0, 10))
-        self.dots = []
-        for i in range(len(sentences)):
-            dot = tk.Canvas(self.progress_frame, width=12, height=12,
-                            bg="#EEEDFE", highlightthickness=0)
-            dot.pack(side="left", padx=3)
-            self.dots.append(dot)
+        # dropdown to pick sentence
+        dropdown_frame = tk.Frame(self.root, bg="#EEEDFE")
+        dropdown_frame.pack(padx=40, pady=(0, 10), fill="x")
+
+        tk.Label(dropdown_frame, text="Choose a sentence:",
+                 font=("Helvetica", 12, "bold"),
+                 bg="#EEEDFE", fg="#3C3489").pack(side="left", padx=(0, 10))
+
+        dropdown = tk.OptionMenu(dropdown_frame, self.selected_sentence,
+                                  *sentences.keys(),
+                                  command=self.on_sentence_change)
+        dropdown.config(font=("Helvetica", 11), bg="white",
+                        fg="#534AB7", relief="flat",
+                        highlightthickness=1,
+                        highlightbackground="#534AB7")
+        dropdown["menu"].config(font=("Helvetica", 11))
+        dropdown.pack(side="left", fill="x", expand=True)
 
         # sentence card
         sentence_frame = tk.Frame(self.root, bg="#534AB7", padx=30, pady=20)
@@ -121,35 +129,28 @@ class EmoBotGame:
                                      bg="#EEEDFE", fg="#534AB7")
         self.robot_label.pack(pady=(0, 5))
 
-        # next button - hidden until after a guess
-        self.next_btn = tk.Button(self.root, text="Next sentence →",
-                                   font=("Helvetica", 14, "bold"),
-                                   bg="#534AB7", fg="white",
-                                   padx=30, pady=10,
-                                   relief="flat", cursor="hand2",
-                                   command=self.next_sentence)
-        self.next_btn.pack_forget()
+        # reset button
+        self.reset_btn = tk.Button(self.root, text="Try another sentence",
+                                    font=("Helvetica", 14, "bold"),
+                                    bg="#534AB7", fg="white",
+                                    padx=30, pady=10,
+                                    relief="flat", cursor="hand2",
+                                    command=self.reset)
+        self.reset_btn.pack_forget()
 
-    def update_progress(self):
-        for i, dot in enumerate(self.dots):
-            dot.delete("all")
-            if i < self.current:
-                dot.create_oval(1, 1, 11, 11, fill="#1D9E75", outline="")
-            elif i == self.current:
-                dot.create_oval(1, 1, 11, 11, fill="#534AB7", outline="")
-            else:
-                dot.create_oval(1, 1, 11, 11, fill="#B4B2A9", outline="")
+    def on_sentence_change(self, value):
+        # when dropdown selection changes reset and load new sentence
+        self.reset()
 
     def load_sentence(self):
         self.answered = False
         self.result_label.config(text="")
         self.robot_label.config(text="")
-        self.next_btn.pack_forget()
+        self.reset_btn.pack_forget()
         for btn in self.buttons.values():
             btn.config(cursor="hand2")
-        self.sentence_label.config(
-            text=f'"{sentences[self.current]["text"]}"')
-        self.update_progress()
+        sentence = self.selected_sentence.get()
+        self.sentence_label.config(text=f'"{sentence}"')
 
     def guess(self, emotion):
         if self.answered:
@@ -159,12 +160,11 @@ class EmoBotGame:
         for btn in self.buttons.values():
             btn.config(cursor="arrow")
 
-        prediction, confidence = predict_emotion(
-            sentences[self.current]["text"])
+        sentence = self.selected_sentence.get()
+        prediction, confidence = predict_emotion(sentence)
         correct = emotion == prediction
 
         if correct:
-            self.score += 1
             self.result_label.config(
                 text=f"Great job! The robot agrees — this feels {prediction}! ({confidence:.0%} confident)",
                 fg="#3B6D11")
@@ -191,45 +191,10 @@ class EmoBotGame:
             self.root.after(0, lambda: self.robot_label.config(
                 text="Robot not connected — skipping drawing"))
         finally:
-            def show_next():
-                if self.current < len(sentences) - 1:
-                    self.next_btn.config(text="Next sentence →")
-                else:
-                    self.next_btn.config(text="See my score →")
-                self.next_btn.pack(pady=10)
-            self.root.after(0, show_next)
+            self.root.after(0, lambda: self.reset_btn.pack(pady=10))
 
-    def next_sentence(self):
-        self.current += 1
-        if self.current >= len(sentences):
-            self.show_score()
-        else:
-            self.load_sentence()
-
-    def show_score(self):
-        for widget in self.root.winfo_children():
-            widget.destroy()
-
-        tk.Label(self.root, text="Well done!",
-                 font=("Helvetica", 28, "bold"),
-                 bg="#EEEDFE", fg="#534AB7").pack(pady=(80, 10))
-
-        tk.Label(self.root, text=f"{self.score} / {len(sentences)}",
-                 font=("Helvetica", 64, "bold"),
-                 bg="#EEEDFE", fg="#534AB7").pack(pady=(0, 10))
-
-        if self.score == len(sentences):
-            msg = "Perfect score — amazing emotional intelligence!"
-        elif self.score >= 3:
-            msg = "Great effort — you really understand emotions!"
-        elif self.score >= 2:
-            msg = "Good try — keep practising!"
-        else:
-            msg = "Keep going — you are learning!"
-
-        tk.Label(self.root, text=msg,
-                 font=("Helvetica", 14),
-                 bg="#EEEDFE", fg="#888780").pack()
+    def reset(self):
+        self.load_sentence()
 
 if __name__ == "__main__":
     root = tk.Tk()
