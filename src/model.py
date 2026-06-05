@@ -126,15 +126,16 @@ print("Saved: models/vectorizer.pkl")
 
 # quick test on sample sentences
 test_sentences = [
-    "I am so happy today",
-    "This is the best day of my life",
-    "I feel really sad and alone",
-    "Everything is going wrong",
-    "I am so angry and frustrated",
-    "That really scared me",
-    "I love spending time with my friends",
-    "I am furious about what happened",
+     "I felt overjoyed when I opened my birthday presents this morning",
+     "I felt heartbroken when my best friend stopped talking to me",
+     "I felt furious when someone copied my work and took the credit",
+     "I felt terrified walking home alone in the dark",
+     "I felt ecstatic when I got picked for the school play",
+     "I felt devastated when I failed my test after studying so hard",
+     "I felt absolutely furious when I was blamed for something I didn't do",
+     "I felt scared and shaky before my big performance",
 ]
+
 
 print("\nQuick model test:")
 for sentence in test_sentences:
@@ -143,3 +144,6 @@ for sentence in test_sentences:
     prediction = best_model.predict(vectorised)[0]
     confidence = best_model.predict_proba(vectorised).max()
     print(f"  '{sentence}' → {prediction} ({confidence:.0%} confident)")
+
+
+    
