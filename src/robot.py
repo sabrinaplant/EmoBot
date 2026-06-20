@@ -9,13 +9,13 @@ from pydobot import Dobot
 PORT = 'COM3'
 
 # calibrated drawing heights - update these each session using calibrate.py
-HOME_X = 272.5
+HOME_X = 273.5
 HOME_Y = 0.0
-Z_DRAW = -62.3
-Z_TRAVEL = -52.0
+Z_DRAW = -51.0
+Z_TRAVEL = -45.1
 R = 0.0
 
-# letter size and spacing between letter and star
+# letter size and spacing between letter and smiley
 SCALE = 1.0
 LETTER_SPACING = 17
 
@@ -56,7 +56,7 @@ def draw_H(device, offset_x=0, offset_y=0):
     lines = [
         ((4, -12), (4, 9)),
         ((18, -12), (18, 9)),
-        ((4, -2), (18, -2)),
+        ((3, -2), (19, -2)),
     ]
     draw_lines(device, lines, offset_x, offset_y)
     print("Drew H")
@@ -107,7 +107,7 @@ def draw_A(device, offset_x=0, offset_y=0):
     lines = [
         ((9, -12), (1, 9)),
         ((9, -12), (17, 9)),
-        ((4, 2), (14, 2)),
+        ((3, 2), (15, 2)),
     ]
     draw_lines(device, lines, offset_x, offset_y)
     print("Drew A")
@@ -123,14 +123,45 @@ def draw_F(device, offset_x=0, offset_y=0):
     draw_lines(device, lines, offset_x, offset_y)
     print("Drew F")
 
-def draw_star(device, offset_x=0, offset_y=0):
-    # plus symbol drawn when child guesses correctly
-    lines = [
-        ((8, -5), (8, 5)),
-        ((0, 0), (16, 0)),
+def draw_smiley(device, offset_x=0, offset_y=0):
+    # eyes using hershey colon coordinates, split into left and right
+    left_eye = [
+        ((-4, -3), (-5, -2)),
+        ((-5, -2), (-4, -1)),
+        ((-4, -1), (-3, -2)),
+        ((-3, -2), (-4, -3)),
     ]
-    draw_lines(device, lines, offset_x, offset_y)
-    print("Drew star")
+    draw_lines(device, left_eye, offset_x, offset_y)
+
+    right_eye = [
+        ((4, -3), (3, -2)),
+        ((3, -2), (4, -1)),
+        ((4, -1), (5, -2)),
+        ((5, -2), (4, -3)),
+    ]
+    draw_lines(device, right_eye, offset_x, offset_y)
+
+    # continuous smile curve
+    smile = [
+        ((-7, 2), (-3, 6)),
+        ((-3, 6), (0, 7)),
+        ((0, 7), (3, 6)),
+        ((3, 6), (7, 2)),
+    ]
+
+    last_x, last_y = None, None
+    for (hx1, hy1), (hx2, hy2) in smile:
+        x1 = HOME_X + offset_x + (hy1 * SCALE)
+        y1 = HOME_Y + offset_y + (hx1 * SCALE)
+        x2 = HOME_X + offset_x + (hy2 * SCALE)
+        y2 = HOME_Y + offset_y + (hx2 * SCALE)
+        if last_x is None or abs(x1 - last_x) > 0.5 or abs(y1 - last_y) > 0.5:
+            move_to(device, x1, y1, draw=False)
+        move_to(device, x1, y1, draw=True)
+        move_to(device, x2, y2, draw=True)
+        last_x, last_y = x2, y2
+
+    move_to(device, HOME_X + offset_x, HOME_Y + offset_y, draw=False)
 
 def do_happy_movement(device):
     # fast bouncy up and down to express happiness
@@ -170,26 +201,33 @@ def do_fearful_movement(device):
     device.speed(50, 50)
 
 def execute_emotion(sentiment, correct_guess=False):
-    # main function called by game.py
-    # connects to robot, draws the letter, does the movement, draws star if correct
     device = connect()
     try:
         time.sleep(2)
         if sentiment == 'happy':
             draw_H(device)
+            if correct_guess:
+                time.sleep(1)
+                draw_smiley(device, offset_x=LETTER_SPACING)
             do_happy_movement(device)
         elif sentiment == 'sad':
             draw_S(device)
+            if correct_guess:
+                time.sleep(1)
+                draw_smiley(device, offset_x=LETTER_SPACING)
             do_sad_movement(device)
         elif sentiment == 'angry':
             draw_A(device)
+            if correct_guess:
+                time.sleep(1)
+                draw_smiley(device, offset_x=LETTER_SPACING)
             do_angry_movement(device)
         elif sentiment == 'fearful':
             draw_F(device)
+            if correct_guess:
+                time.sleep(1)
+                draw_smiley(device, offset_x=LETTER_SPACING)
             do_fearful_movement(device)
-        if correct_guess:
-            time.sleep(3)
-            draw_star(device, offset_x=LETTER_SPACING)
         go_home(device)
     finally:
         device.close()

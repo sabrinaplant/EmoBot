@@ -4,6 +4,7 @@ import re
 import sys
 import os
 import threading
+import random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from robot import execute_emotion
@@ -37,12 +38,13 @@ class EmoBotGame:
     def __init__(self, root):
         self.root = root
         self.root.title("EmoBot")
-        self.root.geometry("700x680")
+        self.root.geometry("700x720")
         self.root.configure(bg="#EEEDFE")
         self.root.resizable(False, False)
         self.answered = False
         self.selected_sentence = tk.StringVar()
         self.selected_sentence.set(list(sentences.keys())[0])
+        self.celebrate_label = None
         self.build_ui()
         self.load_sentence()
 
@@ -129,7 +131,12 @@ class EmoBotGame:
                                      bg="#EEEDFE", fg="#534AB7")
         self.robot_label.pack(pady=(0, 5))
 
-        # reset button
+        # canvas for confetti animation
+        self.canvas = tk.Canvas(self.root, width=700, height=60,
+                                 bg="#EEEDFE", highlightthickness=0)
+        self.canvas.pack()
+
+        # reset button - hidden until after a guess
         self.reset_btn = tk.Button(self.root, text="Try another sentence",
                                     font=("Helvetica", 14, "bold"),
                                     bg="#534AB7", fg="white",
@@ -138,14 +145,57 @@ class EmoBotGame:
                                     command=self.reset)
         self.reset_btn.pack_forget()
 
+    def animate_correct(self):
+        # confetti dots fall down canvas
+        self.canvas.delete("all")
+        colors = ["#534AB7", "#1D9E75", "#E24B4A", "#FF9800", "#185FA5"]
+        dots = []
+        for _ in range(30):
+            x = random.randint(20, 680)
+            color = random.choice(colors)
+            dot = self.canvas.create_oval(x, -10, x+10, 0,
+                                           fill=color, outline="")
+            dots.append([dot, x, random.randint(4, 10)])
+
+        def fall(step, dots):
+            if step > 150:
+                self.canvas.delete("all")
+                return
+            for dot_data in dots:
+                dot, x, speed = dot_data
+                self.canvas.move(dot, 0, speed)
+            self.root.after(25, lambda: fall(step + 1, dots))
+
+        fall(0, dots)
+
+        # pulsing celebration text
+        self.celebrate_label = tk.Label(self.root, text="⭐ Well done! ⭐",
+                                         font=("Helvetica", 24, "bold"),
+                                         bg="#EEEDFE", fg="#1D9E75")
+        self.celebrate_label.place(relx=0.5, rely=0.5, anchor="center")
+        self.pulse_text(0)
+
+    def pulse_text(self, step):
+        if step > 6:
+            if self.celebrate_label:
+                self.celebrate_label.destroy()
+                self.celebrate_label = None
+            return
+        size = 24 if step % 2 == 0 else 28
+        self.celebrate_label.config(font=("Helvetica", size, "bold"))
+        self.root.after(300, lambda: self.pulse_text(step + 1))
+
     def on_sentence_change(self, value):
-        # when dropdown selection changes reset and load new sentence
         self.reset()
 
     def load_sentence(self):
         self.answered = False
         self.result_label.config(text="")
         self.robot_label.config(text="")
+        self.canvas.delete("all")
+        if self.celebrate_label:
+            self.celebrate_label.destroy()
+            self.celebrate_label = None
         self.reset_btn.pack_forget()
         for btn in self.buttons.values():
             btn.config(cursor="hand2")
@@ -168,6 +218,7 @@ class EmoBotGame:
             self.result_label.config(
                 text=f"Great job! The robot agrees — this feels {prediction}! ({confidence:.0%} confident)",
                 fg="#3B6D11")
+            self.animate_correct()
         else:
             self.result_label.config(
                 text=f"Good try! The robot thinks this feels {prediction} ({confidence:.0%} confident)",
@@ -194,6 +245,10 @@ class EmoBotGame:
             self.root.after(0, lambda: self.reset_btn.pack(pady=10))
 
     def reset(self):
+        self.canvas.delete("all")
+        if self.celebrate_label:
+            self.celebrate_label.destroy()
+            self.celebrate_label = None
         self.load_sentence()
 
 if __name__ == "__main__":
