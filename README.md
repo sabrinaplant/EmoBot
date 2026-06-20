@@ -29,6 +29,7 @@ An educational game that uses NLP sentiment classification to control a Dobot Ma
     - `test_robot.py` — Standalone script to test individual letter drawings
     - `game.py` — Main game interface (run this to play)
     - `test_hershey.py` — script that translates Hershey Font to coordinates
+    - `test_smiley.py` — script that tests the smiley face without doing anything else
   - **models/** — Saved trained model and vectorizer (`.pkl` files)
   - **outputs/** — Saved charts and visualisations (`.png` files)
   - `requirements.txt`
