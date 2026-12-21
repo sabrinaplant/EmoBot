@@ -4,6 +4,10 @@ By Sabrina | BSc Data Science & AI | UAL CCI
  
 An educational game that uses NLP sentiment classification to control a Dobot Magician V2 robot arm. Children read short sentences, guess the emotion, and the robot draws the corresponding letter and performs an expressive movement.
  
+## Why this project matters
+
+Recognising and naming emotions is an important early skill for children, but it can be hard to practise in a way that feels like play. EmoBot turns it into a game: a child reads a sentence, guesses the feeling behind it, and a robot arm draws the answer, turning an abstract idea into something they can watch happen. Behind the game is a text classifier trained on around 20,000 labelled sentences, reaching about 93% accuracy across four emotions (happy, sad, angry and fearful), plus child-friendly sentences I wrote so it copes with the kind of language children actually read.
+
 ## Tech Stack
  
 - Python
