@@ -5,3 +5,6 @@ scikit-learn
 matplotlib
 seaborn
 ipykernel
+joblib
+pydobot
+Hershey-Fonts

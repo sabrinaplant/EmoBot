@@ -17,7 +17,7 @@ An educational game that uses NLP sentiment classification to control a Dobot Ma
  
 - **emobot/**
   - **data/**
-    - **raw/** — GoEmotions/Kaggle dataset text files (train, val, test)
+    - **raw/** — Kaggle "Emotions Dataset for NLP" text files (train, val, test), not included, see Data below
     - **processed/** — Cleaned and combined dataset (`emotions_clean.csv`)
     - **custom/** — Custom child-friendly sentences (`custom_sentences.csv`)
   - **src/**
@@ -50,6 +50,22 @@ An educational game that uses NLP sentiment classification to control a Dobot Ma
    pip install -r requirements.txt
 ```
  
+## Data
+
+The training data is **not included in this repository** (it is too large and is not my own data).
+
+- **Main dataset:** the *Emotions Dataset for NLP* on Kaggle (sentences labelled with six emotions: joy, love, sadness, anger, fear, surprise): https://www.kaggle.com/datasets/praveengovi/emotions-dataset-for-nlp
+  Download it and put `train.txt`, `val.txt` and `test.txt` in `data/raw/`.
+- **Custom sentences:** `data/custom/custom_sentences.csv` holds short child-friendly sentences I wrote myself, and it is included.
+
+`preprocessing.py` maps the six emotions down to four classes (happy, sad, angry, fearful) and saves the result to `data/processed/emotions_clean.csv`.
+
+The trained model (`models/best_model.pkl`) is included, so you can run the game without retraining.
+
+## Hardware
+
+The game is built for a **Dobot Magician V2** robot arm connected by USB. Without the robot you can still run the data, EDA and model scripts (steps 1–3).
+
 ## Run Order
  
 Run these in order the first time you set up the project:
